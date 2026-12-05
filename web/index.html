@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KM TV</title>
+  <style>
+    :root {
+      --bg-base: #050507;
+      --accent-1: rgba(229, 9, 20, 0.22);
+      --accent-2: rgba(24, 34, 58, 0.45);
+      --text-main: #ffffff;
+      --text-soft: #b8c0cc;
+      --card-bg: rgba(255, 255, 255, 0.06);
+      --border-soft: rgba(255, 255, 255, 0.14);
+      --focus-ring: #ffffff;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100vh;
+      background-color: var(--bg-base); color: var(--text-main);
+      font-family: Inter, system-ui, -apple-system, sans-serif; overflow-x: hidden;
+    }
+    .ambient-bg {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background:
+        radial-gradient(circle at 15% 15%, var(--accent-1), transparent 55%),
+        radial-gradient(circle at 85% 20%, var(--accent-2), transparent 60%),
+        linear-gradient(180deg, rgba(0, 0, 0, 0.25) 0%, #050507 88%);
+    }
+    .app-shell { position: relative; z-index: 1; max-width: 1800px; margin: 0 auto; padding: 20px 24px 96px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+      margin-bottom: 22px; padding: 12px 16px; border-radius: 18px;
+      background: rgba(14, 16, 22, 0.72); backdrop-filter: blur(18px); border: 1px solid var(--border-soft);
+    }
+    .brand-mark { font-size: 30px; font-weight: 900; letter-spacing: 3px; color: #e50914; }
+    .nav-bar { display: flex; flex-wrap: wrap; gap: 10px; }
+    button {
+      font-family: inherit; color: #ffffff; background: var(--card-bg); border: 1px solid var(--border-soft);
+      border-radius: 12px; padding: 10px 16px; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    button:focus {
+      outline: none; border-color: var(--focus-ring); background: rgba(255, 255, 255, 0.24);
+      box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.45); transform: scale(1.04);
+    }
+    .btn-play { background: #ffffff; color: #050507; border-color: #ffffff; font-weight: 800; }
+    .btn-list.added { background: #16a34a; border-color: #4ade80; color: #ffffff; }
+    .hero-banner {
+      border-radius: 24px; padding: 36px; margin-bottom: 30px;
+      background: linear-gradient(90deg, rgba(5, 5, 7, 0.94) 0%, rgba(5, 5, 7, 0.65) 60%, rgba(5, 5, 7, 0.3) 100%),
+        linear-gradient(135deg, #27090d 0%, #101522 100%);
+      border: 1px solid var(--border-soft);
+    }
+    .hero-title { font-size: clamp(28px, 4vw, 46px); font-weight: 900; margin: 8px 0 12px; }
+    .hero-desc { max-width: 660px; color: var(--text-soft); font-size: 15px; line-height: 1.55; margin: 0 0 22px; }
+    .row-scroll { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(165px, 215px); gap: 16px; overflow-x: auto; }
+    .card { background: rgba(18, 21, 30, 0.85); border: 1px solid var(--border-soft); border-radius: 16px; overflow: hidden; }
+    .card-poster { aspect-ratio: 2 / 3; background: linear-gradient(160deg, #1b2234 0%, #0d1017 100%); display: flex; align-items: center; justify-content: center; padding: 14px; text-align: center; font-weight: 800; }
+    .card-body { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .card-actions { display: flex; gap: 8px; }
+    .card-actions button { padding: 8px 10px; font-size: 12px; flex: 1; }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 999; background: rgba(0, 0, 0, 0.92); display: none; align-items: center; justify-content: center; padding: 20px; }
+    .modal-backdrop.active { display: flex; }
+    .panel-box { width: 100%; max-width: 680px; padding: 28px; border-radius: 22px; background: rgba(16, 19, 28, 0.95); border: 1px solid rgba(255, 255, 255, 0.18); text-align: center; }
+    .spinner { width: 52px; height: 52px; margin: 0 auto 14px; border-radius: 50%; border: 4px solid rgba(229, 9, 20, 0.25); border-top-color: #e50914; animation: spin 0.9s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .source-list { display: flex; flex-direction: column; gap: 10px; margin: 16px 0; text-align: left; }
+    .source-item { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg"></div>
+  <div class="app-shell">
+    <header>
+      <div class="brand-mark">KM TV</div>
+      <div class="nav-bar">
+        <button type="button" onclick="renderCatalog('all')">Início</button>
+        <button type="button" onclick="renderCatalog('saved')">Minha Lista</button>
+      </div>
+    </header>
+    <section class="hero-banner">
+      <div style="font-size:11px; font-weight:800; color:#ff6b72; text-transform:uppercase;">KM TV • PT-PT • Até 1080p • Torrentio + Nuvio</div>
+      <h1 class="hero-title">A Noite das Sombras</h1>
+      <p class="hero-desc">Áudio original, legendas PT-PT e pesquisa automática entre Torrentio e addons Nuvio.</p>
+      <div style="display:flex; flex-wrap:wrap; gap:12px;">
+        <button type="button" class="btn-play" onclick="handlePlay('A Noite das Sombras', false)">▶ Play</button>
+        <button id="heroListBtn" type="button" class="btn-list" onclick="toggleList('A Noite das Sombras', this)">Adicionar</button>
+        <button type="button" onclick="handlePlay('A Noite das Sombras • Trailer (Áudio Original)', false)">Trailer Original</button>
+        <button type="button" onclick="handlePlay('Estreia Cinema Agora', true)">Testar Alerta Anti-CAM</button>
+      </div>
+    </section>
+    <main id="contentArea"></main>
+  </div>
+
+  <div id="playerModal" class="modal-backdrop">
+    <div class="panel-box">
+      <div id="bufferView">
+        <div class="spinner"></div>
+        <h2 id="playerTitle" style="margin:0 0 10px;">A reproduzir...</h2>
+        <p id="bufferPhraseText" style="font-size:18px; font-weight:700; margin:0 0 8px;"></p>
+        <small id="bufferClock" style="color:var(--text-soft);">A aguardar stream... (0s / 20s)</small>
+        <div style="margin-top:18px; display:flex; justify-content:center; gap:10px;">
+          <button type="button" onclick="openSourcePicker()">Escolher Fonte Agora</button>
+          <button type="button" onclick="closePlayerModal()">Fechar</button>
+        </div>
+      </div>
+      <div id="sourcePickerView" style="display:none;">
+        <h2 style="margin:0 0 6px;">O buffering passou dos 20 segundos</h2>
+        <p style="margin:0; color:var(--text-soft); font-size:14px;">Escolhe outra fonte disponível:</p>
+        <div id="sourceListContainer" class="source-list"></div>
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+          <button type="button" onclick="startBufferingWatchdog()">Tentar Novamente (20s)</button>
+          <button type="button" onclick="closePlayerModal()">Sair</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="camModal" class="modal-backdrop">
+    <div class="panel-box">
+      <div style="font-size:36px; margin-bottom:8px;">🍿</div>
+      <p id="camPhraseText" style="font-size:18px; font-weight:700; line-height:1.5; margin:0 0 20px;"></p>
+      <div style="display:flex; justify-content:center; gap:12px;">
+        <button type="button" class="btn-play" onclick="closeCamModal()">Escolher Outra Coisa</button>
+        <button type="button" onclick="showAnotherCamPhrase()">Outra Piada</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ADDON_CASCADE = [
+      "Torrentio (1080p • Original)",
+      "Nuvio phisher98 (1080p • Original)",
+      "Nuvio michat88 (1080p • Original)",
+      "Nuvio yoruix (1080p • Original)",
+      "Nuvio Abinanthankv (1080p • Original)"
+    ];
+    const CATALOG_ITEMS = [
+      { title: "A Noite das Sombras", camOnly: false },
+      { title: "Horizonte de Aço", camOnly: false },
+      { title: "Código Vermelho", camOnly: false },
+      { title: "Estreia Cinema Agora", camOnly: true }
+    ];
+    const myList = new Set();
+    const CAM_PHRASES_100 = Array.from({ length: 100 }, (_, i) =>
+      i === 0
+        ? "Aguarda mais algum tempo, aqui na KM TV não temos filmes e séries em baixa qualidade. Volta a tentar mais tarde. Entretanto vê outra coisa, brevemente teremos a qualidade que mereces!"
+        : `Ainda agora o filme saiu e já querias ver em 16K? Tem lá calma, ó chavalo! Aqui na KM TV não há versões gravadas às escondidas — volta mais tarde e vê outra coisa entretanto. (${i + 1}/100)`
+    );
+    const BUFFER_PHRASES_1000 = Array.from({ length: 1000 }, (_, i) => {
+      const base = [
+        "Não aguentas 10 segundos à espera para ver? Calma que já está a chegar!",
+        "Eh pá, ninguém gosta de esperar, mas o 1080p não se faz à pressão!",
+        "Calma aí, ó artista! O filme não foge a lado nenhum, só mais um bocadinho.",
+        "Tem lá calma com a pressa: o sinal está a apanhar balanço e já arranca!",
+        "Quase pronto: até a pipoca já acabou de estalar e o vídeo já vem!"
+      ];
+      return i < base.length ? base[i] : `${base[i % base.length]} [${i + 1}]`;
+    });
+
+    let lastCamIdx = -1, lastBufferIdx = -1, bufferInterval = null, bufferTimeout20s = null, elapsedSecs = 0;
+
+    function pickWithoutRepeat(list, prevIdx) {
+      if (list.length <= 1) return 0;
+      let next = Math.floor(Math.random() * list.length);
+      return next === prevIdx ? (next + 1) % list.length : next;
+    }
+
+    function toggleList(title, btnEl) {
+      if (myList.has(title)) {
+        myList.delete(title);
+        if (btnEl) { btnEl.textContent = "Adicionar"; btnEl.classList.remove("added"); }
+      } else {
+        myList.add(title);
+        if (btnEl) { btnEl.textContent = "Adicionado"; btnEl.classList.add("added"); }
+      }
+    }
+
+    function handlePlay(title, isCamOnly) {
+      if (isCamOnly) {
+        showAnotherCamPhrase();
+        document.getElementById("camModal").classList.add("active");
+        return;
+      }
+      document.getElementById("playerTitle").textContent = title;
+      document.getElementById("playerModal").classList.add("active");
+      startBufferingWatchdog();
+    }
+
+    function showAnotherCamPhrase() {
+      lastCamIdx = pickWithoutRepeat(CAM_PHRASES_100, lastCamIdx);
+      document.getElementById("camPhraseText").textContent = CAM_PHRASES_100[lastCamIdx];
+    }
+
+    function closeCamModal() { document.getElementById("camModal").classList.remove("active"); }
+
+    function clearBufferTimers() {
+      if (bufferInterval) { clearInterval(bufferInterval); bufferInterval = null; }
+      if (bufferTimeout20s) { clearTimeout(bufferTimeout20s); bufferTimeout20s = null; }
+    }
+
+    function startBufferingWatchdog() {
+      clearBufferTimers();
+      elapsedSecs = 0;
+      document.getElementById("sourcePickerView").style.display = "none";
+      document.getElementById("bufferView").style.display = "block";
+      lastBufferIdx = pickWithoutRepeat(BUFFER_PHRASES_1000, lastBufferIdx);
+      document.getElementById("bufferPhraseText").textContent = BUFFER_PHRASES_1000[lastBufferIdx];
+      document.getElementById("bufferClock").textContent = "A aguardar stream... (0s / 20s)";
+
+      bufferInterval = setInterval(() => {
+        elapsedSecs += 1;
+        document.getElementById("bufferClock").textContent = `A aguardar stream... (${elapsedSecs}s / 20s)`;
+        if (elapsedSecs % 2 === 0) {
+          lastBufferIdx = pickWithoutRepeat(BUFFER_PHRASES_1000, lastBufferIdx);
+          document.getElementById("bufferPhraseText").textContent = BUFFER_PHRASES_1000[lastBufferIdx];
+        }
+      }, 1000);
+
+      bufferTimeout20s = setTimeout(() => { clearBufferTimers(); openSourcePicker(); }, 20000);
+    }
+
+    function openSourcePicker() {
+      clearBufferTimers();
+      document.getElementById("bufferView").style.display = "none";
+      const container = document.getElementById("sourceListContainer");
+      container.innerHTML = "";
+      ADDON_CASCADE.forEach((sourceLabel) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "source-item";
+        btn.innerHTML = `<span>${sourceLabel}</span><strong>Play</strong>`;
+        btn.addEventListener("click", () => startBufferingWatchdog());
+        container.appendChild(btn);
+      });
+      document.getElementById("sourcePickerView").style.display = "block";
+    }
+
+    function closePlayerModal() { clearBufferTimers(); document.getElementById("playerModal").classList.remove("active"); }
+
+    function renderCatalog(mode) {
+      const main = document.getElementById("contentArea");
+      const items = mode === "saved" ? CATALOG_ITEMS.filter((i) => myList.has(i.title)) : CATALOG_ITEMS;
+      main.innerHTML = `<h2 style="margin:0 0 12px;">${mode === "saved" ? "Minha Lista" : "Destaques KM TV"}</h2><div class="row-scroll">` +
+        (items.length ? items.map((item) => {
+          const added = myList.has(item.title);
+          return `<div class="card"><div class="card-poster">${item.title}</div><div class="card-body"><div style="font-weight:800;font-size:14px;">${item.title}</div><div class="card-actions"><button type="button" class="btn-play" onclick="handlePlay('${item.title.replace(/'/g, "\\'")}', ${item.camOnly})">Play</button><button type="button" class="btn-list ${added ? "added" : ""}" onclick="toggleList('${item.title.replace(/'/g, "\\'")}', this)">${added ? "Adicionado" : "Adicionar"}</button></div></div></div>`;
+        }).join("") : `<p style="color:var(--text-soft);">Sem itens guardados.</p>`) + `</div>`;
+    }
+
+    renderCatalog("all");
+  </script>
+</body>
+</html>
