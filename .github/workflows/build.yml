@@ -11,40 +11,68 @@ runs-on: ubuntu-latest
 steps:
 - uses: actions/checkout@v4
 
+  - name: Garantir pubspec.yaml e web/index.html se em falta
+    run: |
+      if [ ! -f "pubspec.yaml" ]; then
+        cat << 'EOF' > pubspec.yaml
+      name: km_tv
+      description: KM TV aplicacao para Android TV e Telemovel.
+      publish_to: 'none'
+      version: 1.0.0+1
+
+      environment:
+        sdk: '>=3.2.0 <4.0.0'
+
+      dependencies:
+        flutter:
+          sdk: flutter
+        webview_flutter: ^4.7.0
+
+      flutter:
+        uses-material-design: true
+        assets:
+          - web/index.html
+      EOF
+      fi
+
+      mkdir -p web lib
+      if [ ! -f "web/index.html" ]; then
+        echo "<!DOCTYPE html><html lang='pt'><head><meta charset='UTF-8'><title>KM TV</title></head><body style='background:#050507;color:#fff;font-family:sans-serif;'><h1>KM TV</h1></body></html>" > web/index.html
+      fi
+
   - uses: actions/setup-java@v4
     with:
       distribution: 'temurin'
       java-version: '17'
-      cache: 'gradle'
 
   - uses: subosito/flutter-action@v2
     with:
       channel: 'stable'
-      cache: true
 
-  - run: |
-      if [ ! -d "android" ]; then
-        flutter create --platforms=android .
-      fi
+  - name: Recriar pasta android limpa se necessario
+    run: |
+      flutter create --platforms=android .
 
-  - name: Configurar repositorios sem bloqueio 429
+  - name: Configurar Gradle com espelhos e repeticoes
     run: |
       mkdir -p ~/.gradle
       cat << 'EOF' > ~/.gradle/init.gradle
       allprojects {
         buildscript {
           repositories {
-            maven { url 'https://maven.aliyun.com/repository/public' }
             maven { url 'https://maven.aliyun.com/repository/google' }
+            maven { url 'https://maven.aliyun.com/repository/central' }
             maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
             google()
+            mavenCentral()
             gradlePluginPortal()
           }
         }
         repositories {
-          maven { url 'https://maven.aliyun.com/repository/public' }
           maven { url 'https://maven.aliyun.com/repository/google' }
+          maven { url 'https://maven.aliyun.com/repository/central' }
           google()
+          mavenCentral()
         }
       }
       EOF
@@ -54,10 +82,11 @@ steps:
   - name: Compilar APK Release
     run: |
       for attempt in 1 2 3; do
+        echo "Tentativa $attempt de 3..."
         if flutter build apk --release --no-tree-shake-icons; then
           exit 0
         fi
-        sleep 5
+        sleep 10
       done
       exit 1
 
